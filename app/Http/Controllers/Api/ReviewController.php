@@ -57,6 +57,8 @@ class ReviewController extends Controller
             'comment' => $request->comment,
         ]);
 
+        $review->load('user');
+
         return response()->json([
             'success' => true,
             'message' => 'Review added successfully',
@@ -75,8 +77,12 @@ class ReviewController extends Controller
             ], 404);
         }
 
-        // ensure user only deletes his review
-        if ($review->user_id !== auth()->id()) {
+        $user = auth()->user();
+
+        // USER can delete only his review
+        // ADMIN can delete any review
+
+        if ($user->role !== 'admin' && $review->user_id !== $user->id) {
             return response()->json([
                 'success' => false,
                 'message' => 'Unauthorized',

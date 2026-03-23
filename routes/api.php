@@ -1,12 +1,20 @@
 <?php
 
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\Admin\AdminChatbotController;
+use App\Http\Controllers\Api\Admin\AdminOrderController;
+use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\CategoryController;
+use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ManageproductController;
+use App\Http\Controllers\Api\Admin\SettingController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
+use App\Http\Controllers\Api\ChatbotController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
+// use App\Http\Controllers\Api\QRCodeController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +72,20 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/addresses', [AddressController::class, 'index']);
     Route::post('/addresses', [AddressController::class, 'store']);
     Route::delete('/addresses/{id}', [AddressController::class, 'destroy']);
+
+    // USER (frontend)
+    Route::get('/settings', [SettingController::class, 'index']);
+
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders', [OrderController::class, 'myOrders']);
+    Route::get('/orders/{id}', [OrderController::class, 'show']);
+    Route::put('/orders/{id}/cancel', [OrderController::class, 'cancel']);
+    Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice']);
+
+    // cancel payment -> checkout
+    Route::post('/payment/confirm/{orderId}', [OrderController::class, 'confirm']);
+    // qr generate
+    // Route::post('/generate-qr', [QRCodeController::class, 'generateQR']);
 });
 
 Route::middleware(['auth:sanctum', 'admin'])
@@ -72,5 +94,28 @@ Route::middleware(['auth:sanctum', 'admin'])
 
         Route::get('/categories', [CategoryController::class, 'index']);
         Route::post('/categories', [CategoryController::class, 'store']);
+        Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
+
         Route::post('/products', [ManageproductController::class, 'store']);
+        Route::delete('/products/{id}', [ManageproductController::class, 'destroy']);
+
+        Route::get('/users', [AdminUserController::class, 'index']);
+        Route::get('/users/count', [AdminUserController::class, 'count']);
+
+        Route::middleware(['auth:sanctum', 'admin']);
+
+        Route::get('/chatbot', [AdminChatbotController::class, 'index']);
+        Route::post('/chatbot', [AdminChatbotController::class, 'store']);
+        Route::put('/chatbot/{id}', [AdminChatbotController::class, 'update']);
+        Route::delete('/chatbot/{id}', [AdminChatbotController::class, 'destroy']);
+
+        Route::get('/orders', [AdminOrderController::class, 'adminOrders']);
+        Route::get('/orders/{id}', [AdminOrderController::class, 'adminShow']);
+        Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
+
+        Route::get('/dashboard', [DashboardController::class, 'index']);
+        Route::put('/set-settings', [SettingController::class, 'update']);
     });
+
+Route::get('/chat/questions', [ChatbotController::class, 'questions']);
+Route::get('/chat/answer/{id}', [ChatbotController::class, 'answer']);

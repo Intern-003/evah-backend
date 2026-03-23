@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
@@ -18,7 +19,7 @@ class ManageproductController extends Controller
                 'name' => 'required|string|max:255',
                 'category_id' => 'required|exists:categories,id',
                 'type' => 'required|string',
-                'longevity' => 'required|string',
+                'longevity' => 'nullable|string',
                 'price' => 'required|numeric',
                 'sale_price' => 'nullable|numeric',
                 'description' => 'nullable|string',
@@ -57,5 +58,29 @@ class ManageproductController extends Controller
             'message' => 'Product added successfully',
             'product' => $product,
         ], 201);
+    }
+
+    public function destroy($id)
+    {
+        $product = Product::find($id);
+
+        if (! $product) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Product not found',
+            ], 404);
+        }
+
+        // delete image from storage
+        if ($product->image && Storage::disk('public')->exists($product->image)) {
+            Storage::disk('public')->delete($product->image);
+        }
+
+        $product->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Product deleted successfully',
+        ]);
     }
 }

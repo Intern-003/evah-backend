@@ -52,4 +52,27 @@ class CategoryController extends Controller
             'categories' => Category::latest()->get(),
         ]);
     }
+
+    /* ================= DELETE ================= */
+
+    public function destroy($id)
+    {
+
+        $category = Category::findOrFail($id);
+
+        if (Category::where('parent_id', $id)->exists()) {
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Delete child categories first',
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Category deleted successfully',
+        ]);
+    }
 }
