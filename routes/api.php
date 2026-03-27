@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\Admin\AdminChatbotController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\CategoryController;
+use App\Http\Controllers\Api\Admin\ChatController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ManageproductController;
 use App\Http\Controllers\Api\Admin\SettingController;
@@ -14,7 +15,6 @@ use App\Http\Controllers\Api\ChatbotController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\ProfileController;
-// use App\Http\Controllers\Api\QRCodeController;
 use App\Http\Controllers\Api\ReviewController;
 use App\Http\Controllers\Api\WishlistController;
 use Illuminate\Support\Facades\Route;
@@ -86,6 +86,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/payment/confirm/{orderId}', [OrderController::class, 'confirm']);
     // qr generate
     // Route::post('/generate-qr', [QRCodeController::class, 'generateQR']);
+
+    // USER side
+    Route::post('/chat/send', [ChatController::class, 'sendMessage']);
+    Route::get('/chat/messages', [ChatController::class, 'getUserMessages']);
 });
 
 Route::middleware(['auth:sanctum', 'admin'])
@@ -119,3 +123,7 @@ Route::middleware(['auth:sanctum', 'admin'])
 
 Route::get('/chat/questions', [ChatbotController::class, 'questions']);
 Route::get('/chat/answer/{id}', [ChatbotController::class, 'answer']);
+
+// ADMIN side
+Route::get('/admin/chat/messages', [ChatController::class, 'getAllMessages']);
+Route::post('/admin/chat/reply/{id}', [ChatController::class, 'replyMessage']);
