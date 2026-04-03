@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminUserController;
 use App\Http\Controllers\Api\Admin\CategoryController;
 use App\Http\Controllers\Api\Admin\ChatController;
+use App\Http\Controllers\Api\Admin\CouponController;
 use App\Http\Controllers\Api\Admin\DashboardController;
 use App\Http\Controllers\Api\Admin\ManageproductController;
 use App\Http\Controllers\Api\Admin\SettingController;
@@ -60,6 +61,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/cart/item/{id}', [CartController::class, 'updateItem']);
     Route::delete('/cart/item/{id}', [CartController::class, 'removeItem']);
     Route::delete('/cart/clear', [CartController::class, 'clearCart']);
+    Route::post('cart/add-set', [CartController::class, 'addSet']);
 
     // wishlist
     Route::get('/wishlist', [WishlistController::class, 'index']);
@@ -90,7 +92,12 @@ Route::middleware('auth:sanctum')->group(function () {
     // USER side
     Route::post('/chat/send', [ChatController::class, 'sendMessage']);
     Route::get('/chat/messages', [ChatController::class, 'getUserMessages']);
+
+    Route::post('/apply-coupon', [CouponController::class, 'applyCoupon']);
 });
+
+Route::get('/coupons', [CouponController::class, 'getActiveCoupons']);
+Route::get('/coupons/{code}', [CouponController::class, 'getCoupon']);
 
 Route::middleware(['auth:sanctum', 'admin'])
     ->prefix('admin')
@@ -101,6 +108,7 @@ Route::middleware(['auth:sanctum', 'admin'])
         Route::delete('/categories/{id}', [CategoryController::class, 'destroy']);
 
         Route::post('/products', [ManageproductController::class, 'store']);
+        Route::post('/products/{id}', [ManageproductController::class, 'update']);
         Route::delete('/products/{id}', [ManageproductController::class, 'destroy']);
 
         Route::get('/users', [AdminUserController::class, 'index']);
@@ -116,6 +124,11 @@ Route::middleware(['auth:sanctum', 'admin'])
         Route::get('/orders', [AdminOrderController::class, 'adminOrders']);
         Route::get('/orders/{id}', [AdminOrderController::class, 'adminShow']);
         Route::put('/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
+
+        Route::get('/coupons', [CouponController::class, 'index']);
+        Route::post('/coupons', [CouponController::class, 'store']);
+        Route::put('/coupons/{id}', [CouponController::class, 'update']);
+        Route::delete('/coupons/{id}', [CouponController::class, 'destroy']);
 
         Route::get('/dashboard', [DashboardController::class, 'index']);
         Route::put('/set-settings', [SettingController::class, 'update']);

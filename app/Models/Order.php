@@ -9,9 +9,15 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'order_number',
-        'total',
-        'status',
 
+        'subtotal',
+        'discount',
+        'shipping',
+        'gst',
+        'total',
+        'coupon_code',
+
+        'status',
         'name',
         'email',
         'phone',

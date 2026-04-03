@@ -12,4 +12,9 @@ class ChatMessage extends Model
         'reply',
         'is_seen',
     ];
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
 }

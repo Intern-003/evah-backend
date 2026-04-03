@@ -8,7 +8,6 @@ use Illuminate\Http\Request;
 
 class ChatController extends Controller
 {
-    // 🔥 USER SEND MESSAGE
     public function sendMessage(Request $request)
     {
         try {
@@ -17,7 +16,7 @@ class ChatController extends Controller
             ]);
 
             $chat = ChatMessage::create([
-                'user_id' => auth()->id(), // 🔥 safe fallback
+                'user_id' => auth()->id(),
                 'message' => $request->message,
             ]);
 
@@ -33,11 +32,10 @@ class ChatController extends Controller
         }
     }
 
-    // 🔥 USER GET HIS CHAT
     public function getUserMessages()
     {
         $messages = ChatMessage::where('user_id', auth()->id())
-            ->latest()
+            ->oldest()
             ->get();
 
         return response()->json([
@@ -45,17 +43,34 @@ class ChatController extends Controller
         ]);
     }
 
-    // 🔥 ADMIN GET ALL MESSAGES
     public function getAllMessages()
     {
-        $messages = ChatMessage::latest()->get();
+        $messages = ChatMessage::with('user')
+            ->oldest()
+            ->get()
+            ->groupBy('user_id')
+            ->map(function ($items) {
+                return [
+                    'user_id' => $items[0]->user_id,
+                    'user_name' => $items[0]->user->name ?? 'Unknown',
+                    'chats' => $items->map(function ($msg) {
+                        return [
+                            'id' => $msg->id,
+                            'message' => $msg->message,
+                            'reply' => $msg->reply,
+                            'is_seen' => $msg->is_seen,
+                            'created_at' => $msg->created_at,
+                        ];
+                    })->values(),
+                ];
+            })
+            ->values();
 
         return response()->json([
             'messages' => $messages,
         ]);
     }
 
-    // 🔥 ADMIN REPLY
     public function replyMessage(Request $request, $id)
     {
         $request->validate([

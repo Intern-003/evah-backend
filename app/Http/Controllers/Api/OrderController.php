@@ -21,6 +21,12 @@ class OrderController extends Controller
             'name' => ['required', 'regex:/^[A-Za-z\s]+$/'],
             'phone' => ['required', 'regex:/^[0-9]{10}$/'],
             'address' => ['required', 'string', 'max:255'],
+
+            'subtotal' => ['required', 'numeric'],
+            'discount' => ['nullable', 'numeric'],
+            'shipping' => ['nullable', 'numeric'],
+            'gst' => ['nullable', 'numeric'],
+            'total' => ['required', 'numeric'],
         ]);
 
         $cart = Cart::where('user_id', $user->id)
@@ -46,7 +52,14 @@ class OrderController extends Controller
         $order = Order::create([
             'user_id' => $user->id,
             'order_number' => 'ORD-'.strtoupper(Str::random(10)),
-            'total' => $total,
+
+            'subtotal' => $request->subtotal,
+            'discount' => $request->discount ?? 0,
+            'shipping' => $request->shipping ?? 0,
+            'gst' => $request->gst ?? 0,
+            'total' => $request->total, // final total
+            'coupon_code' => $request->coupon_code ?? null,
+
             'status' => 'pending',
             'email' => $request->email,
             'name' => $request->name,
@@ -64,6 +77,8 @@ class OrderController extends Controller
                 'product_id' => $item->product_id,
                 'quantity' => $item->quantity,
                 'price' => $price,
+                'group_id' => $item->group_id,
+                'set_name' => $item->set_name,
             ]);
         }
 
@@ -88,11 +103,12 @@ class OrderController extends Controller
 
     public function show($id)
     {
-
         $order = Order::with('items.product')
             ->where('user_id', auth()->id())
-            ->find($id);
+            ->where('id', $id)
+            ->first();
 
+        // Order not found
         if (! $order) {
             return response()->json([
                 'success' => false,
@@ -100,9 +116,61 @@ class OrderController extends Controller
             ], 404);
         }
 
+        // GROUP ITEMS (SAME AS CART)
+        $grouped = $order->items->groupBy(function ($item) {
+            return $item->group_id ?? 'single_'.$item->id;
+        });
+
+        // FORMAT RESPONSE
+        $formatted = $grouped->map(function ($items) {
+
+            $first = $items->first();
+
+            return [
+                'type' => $first->group_id ? 'set' : 'single',
+                'set_name' => $first->set_name,
+
+                'products' => $items->map(function ($item) {
+                    return [
+                        'id' => $item->product->id,
+                        'name' => $item->product->name,
+                        'price' => $item->price,
+                        'image' => $item->product->image_url,
+                        'quantity' => $item->quantity,
+                    ];
+                }),
+
+                'total' => $items->sum(function ($item) {
+                    return $item->price * $item->quantity;
+                }),
+            ];
+        })->values();
+
+        // FINAL RESPONSE
         return response()->json([
             'success' => true,
-            'order' => $order,
+            'order' => [
+                'id' => $order->id,
+                'order_number' => $order->order_number,
+                'status' => $order->status,
+
+                'subtotal' => $order->subtotal,
+                'discount' => $order->discount,
+                'shipping' => $order->shipping,
+                'gst' => $order->gst,
+                'total' => $order->total,
+
+                'name' => $order->name,
+                'email' => $order->email,
+                'phone' => $order->phone,
+                'address' => $order->address,
+
+                'coupon_code' => $order->coupon_code,
+
+                'created_at' => $order->created_at,
+
+                'items' => $formatted, // grouped items
+            ],
         ]);
     }
 

@@ -16,6 +16,10 @@ return new class extends Migration
             $table->foreignId('cart_id')->constrained()->onDelete('cascade');
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
             $table->integer('quantity')->default(1);
+
+            $table->string('group_id')->nullable(); // bundle id
+            $table->string('set_name')->nullable(); // Gentleman / Women
+
             $table->timestamps();
         });
     }

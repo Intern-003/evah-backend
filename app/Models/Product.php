@@ -17,6 +17,14 @@ class Product extends Model
         'sale_price',
         'image',
         'is_active',
+
+        'instagram',
+        'facebook',
+        'pinterest',
+        'linkedin',
+        'twitter',
+        'youtube',
+        'is_offer',
     ];
 
     protected $appends = ['image_url'];

@@ -11,6 +11,9 @@ class OrderItem extends Model
         'product_id',
         'quantity',
         'price',
+
+        'group_id',
+        'set_name',
     ];
 
     public function product()

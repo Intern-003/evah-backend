@@ -10,6 +10,9 @@ class CartItem extends Model
         'cart_id',
         'product_id',
         'quantity',
+
+        'group_id',
+        'set_name',
     ];
 
     public function cart()

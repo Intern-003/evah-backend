@@ -21,7 +21,7 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->latest()->get();
+        $products = $query->orderByDesc('is_offer')->latest()->get();
 
         return response()->json([
             'success' => true,

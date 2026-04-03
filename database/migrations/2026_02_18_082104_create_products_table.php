@@ -24,6 +24,15 @@ return new class extends Migration
             $table->decimal('price', 10, 2);
             $table->decimal('sale_price', 10, 2)->nullable();
             $table->string('image')->nullable();
+
+            $table->string('instagram')->nullable();
+            $table->string('facebook')->nullable();
+            $table->string('pinterest')->nullable();
+            $table->string('linkedin')->nullable();
+            $table->string('twitter')->nullable();
+            $table->string('youtube')->nullable();
+            $table->boolean('is_offer')->default(false);
+
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

@@ -19,7 +19,6 @@ class CartController extends Controller
             ->where('user_id', $user->id)
             ->first();
 
-        // 🟢 Agar cart hi nahi hai
         if (! $cart) {
             return response()->json([
                 'success' => true,
@@ -29,7 +28,43 @@ class CartController extends Controller
             ]);
         }
 
-        // 🟢 Total amount calculate
+        // GROUP ITEMS (SET + SINGLE)
+        $grouped = $cart->items->groupBy(function ($item) {
+            return $item->group_id ?? 'single_'.$item->id;
+        });
+
+        // FORMAT DATA
+        $formatted = $grouped->map(function ($items) {
+
+            $first = $items->first();
+
+            return [
+                'type' => $first->group_id ? 'set' : 'single',
+                'set_name' => $first->set_name,
+
+                'products' => $items->map(function ($item) {
+                    return [
+                        'cart_item_id' => $item->id,
+                        'id' => $item->product->id,
+                        'name' => $item->product->name,
+                        'price' => $item->product->price,
+                        'sale_price' => $item->product->sale_price,
+                        'image' => $item->product->image_url,
+                        'quantity' => $item->quantity,
+                    ];
+                }),
+
+                'total' => $items->sum(function ($item) {
+                    return $item->quantity *
+                        ($item->product->sale_price ?? $item->product->price);
+                }),
+            ];
+        })->values();
+
+        // TOTAL ITEMS (ALL PRODUCTS COUNT)
+        $totalItems = $cart->items->sum('quantity');
+
+        // TOTAL AMOUNT
         $totalAmount = $cart->items->sum(function ($item) {
             return $item->quantity *
                 ($item->product->sale_price ?? $item->product->price);
@@ -37,8 +72,8 @@ class CartController extends Controller
 
         return response()->json([
             'success' => true,
-            'cart_items' => $cart->items,
-            'total_items' => $cart->items->sum('quantity'),
+            'cart_items' => $formatted,
+            'total_items' => $totalItems,
             'total_amount' => $totalAmount,
         ]);
     }
@@ -174,6 +209,39 @@ class CartController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Cart cleared successfully',
+        ]);
+    }
+
+    public function addSet(Request $request)
+    {
+        $request->validate([
+            'products' => 'required|array|min:2',
+            'products.*' => 'exists:products,id',
+            'set_name' => 'required|string',
+        ]);
+
+        $user = $request->user();
+
+        $cart = Cart::firstOrCreate([
+            'user_id' => $user->id,
+        ]);
+
+        // 🔥 UNIQUE GROUP ID
+        $groupId = uniqid();
+
+        foreach ($request->products as $productId) {
+            CartItem::create([
+                'cart_id' => $cart->id,
+                'product_id' => $productId,
+                'quantity' => 1,
+                'group_id' => $groupId,   // 🔥 MUST
+                'set_name' => $request->set_name, // 🔥 MUST
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Set added to cart',
         ]);
     }
 }
