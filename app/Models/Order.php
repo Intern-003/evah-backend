@@ -16,12 +16,20 @@ class Order extends Model
         'gst',
         'total',
         'coupon_code',
-
         'status',
         'name',
         'email',
         'phone',
         'address',
+
+        // 🔥 ADD THESE DELHIVERY FIELDS
+        'waybill',
+        'delhivery_order_id',
+        'shipment_status',
+        'tracking_url',
+        'label_url',
+        'shipment_created_at',
+        'shipment_error',
     ];
 
     public function items()

@@ -3,6 +3,8 @@
 namespace App\Exceptions;
 
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Auth\AuthenticationException;
+use Illuminate\Http\Request;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -26,5 +28,29 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+    }
+
+    /**
+     * Convert an authentication exception into an unauthenticated response.
+     *
+     * API requests  → JSON 401 (prevents "Route [login] not defined" crash)
+     * Web requests  → redirect to login page
+     */
+    protected function unauthenticated($request, AuthenticationException $exception)
+    {
+        if ($request->expectsJson() || $request->is('api/*')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthenticated. Please login first.',
+            ], 401);
+        }
+
+        // Only redirect if a 'login' route actually exists
+        if (app('router')->has('login')) {
+            return redirect()->guest(route('login'));
+        }
+
+        // Fallback: return plain 401 for non-API, non-JSON requests
+        return response('Unauthenticated.', 401);
     }
 }

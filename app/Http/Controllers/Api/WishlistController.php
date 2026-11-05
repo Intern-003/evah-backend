@@ -1,35 +1,66 @@
 <?php
-
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Wishlist;
+use App\Models\Whishlist;
+use App\Models\ProductVariant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 
 class WishlistController extends Controller
 {
-    public function index(Request $request)
+   /*  public function add(Request $request)
     {
-        $wishlist = Wishlist::with('product')
-            ->where('user_id', $request->user()->id)
-            ->latest()
-            ->get();
-
-        return response()->json([
-            'success' => true,
-            'wishlist' => $wishlist,
-        ]);
-    }
-
-    public function add(Request $request)
-    {
-        $request->validate([
+        $validator = Validator::make($request->all(), [
             'product_id' => 'required|exists:products,id',
         ]);
 
-        $user = $request->user();
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
 
-        $exists = Wishlist::where('user_id', $user->id)
+        $user = auth()->user();
+
+        $wishlist = Whishlist::firstOrCreate([
+            'user_id' => $user->id,
+            'product_id' => $request->product_id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Product added to wishlist successfully.',
+            'data' => $wishlist,
+        ], 200);
+    }*/
+    
+       public function index(Request $request)
+    {
+        $wishlist = Whishlist::with([
+            'product',
+        ])
+        ->where('user_id', $request->user()->id)
+        ->latest()
+        ->get();
+    
+        return response()->json([
+            'success' => true,
+            'message' => 'Wishlist products fetched successfully.',
+            'total' => $wishlist->count(),
+            'wishlist' => $wishlist,
+        ], 200);
+    }
+
+      public function add(Request $request)
+    {
+        $request->validate([
+           'product_id' => 'required|exists:products,id',
+        ]);
+
+        $user = $request->user();
+        $exists = Whishlist::where('user_id', $user->id)
             ->where('product_id', $request->product_id)
             ->first();
 
@@ -40,10 +71,10 @@ class WishlistController extends Controller
             ]);
         }
 
-        Wishlist::create([
-            'user_id' => $user->id,
+        Whishlist::create([
+            'user_id'    => $user->id,
             'product_id' => $request->product_id,
-        ]);
+       ]);
 
         return response()->json([
             'success' => true,
@@ -53,20 +84,18 @@ class WishlistController extends Controller
 
     public function remove($id, Request $request)
     {
-        $wishlist = Wishlist::where('id', $id)
+        $wishlist = Whishlist::where('id', $id)
             ->where('user_id', $request->user()->id)
             ->first();
-
         if (! $wishlist) {
             return response()->json([
                 'success' => false,
-                'id' => $id,
+                'id'      => $id,
                 'message' => 'Item not found',
             ]);
         }
 
         $wishlist->delete();
-
         return response()->json([
             'success' => true,
             'message' => 'Removed from wishlist',

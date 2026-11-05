@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Models;
-
+use App\Models\ProductVariant;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
@@ -32,7 +32,7 @@ class Product extends Model
     public function getImageUrlAttribute()
     {
         return $this->image
-            ? asset('storage/'.$this->image)
+            ? url('public/storage/'.$this->image)
             : null;
     }
 
@@ -40,4 +40,18 @@ class Product extends Model
     {
         return $this->belongsTo(Category::class);
     }
+    public function variants()
+{
+    return $this->hasMany(ProductVariant::class)
+        ->orderBy('sort_order')
+        ->orderBy('id');
+}
+
+public function activeVariants()
+{
+    return $this->hasMany(ProductVariant::class)
+        ->where('is_active', true)
+        ->orderBy('sort_order')
+        ->orderBy('id');
+}
 }

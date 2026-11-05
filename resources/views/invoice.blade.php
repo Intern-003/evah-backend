@@ -1,13 +1,12 @@
 <!DOCTYPE html>
 <html>
-
 <head>
     <meta charset="utf-8">
-    <title>Invoice</title>
+    <title>Invoice - {{ $order->order_number }}</title>
 
     <style>
         body {
-            font-family: DejaVu Sans;
+            font-family: DejaVu Sans, sans-serif;
             background: #fdf7fa;
             padding: 25px;
             color: #2b1b1f;
@@ -21,16 +20,6 @@
         }
 
         /* HEADER */
-        .header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
-        .logo img {
-            height: 50px;
-        }
-
         .invoice-title {
             font-size: 26px;
             font-weight: bold;
@@ -72,6 +61,7 @@
             padding: 8px;
             font-size: 12px;
             text-align: left;
+            border-bottom: 1px solid #f3d2d9;
         }
 
         td {
@@ -80,7 +70,7 @@
             border-bottom: 1px solid #f3d2d9;
         }
 
-        /* TOTAL */
+        /* TOTALS */
         .totals {
             margin-top: 15px;
             width: 100%;
@@ -99,15 +89,12 @@
 
         /* FOOTER */
         .footer {
-            margin-top: 25px;
+            margin-top: 40px;
             font-size: 11px;
-            display: flex;
-            justify-content: space-between;
         }
-
-        /* PAGE BREAK */
-        .page-break {
-            page-break-after: always;
+        
+        .qr-code {
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -116,26 +103,28 @@
 
     <div class="container">
 
-        <!-- HEADER -->
-        <div class="header">
-            <div class="logo">
-                <img src="{{ public_path('logo.png') }}">
-            </div>
-
-            <div style="text-align:right;">
-                <div class="invoice-title">INVOICE</div>
-                <div class="sub">
-                    Order: {{ $order->order_number }} <br>
-                    Date: {{ $order->created_at->format('d M Y') }}
-                </div>
-            </div>
-        </div>
+        <!-- HEADER (Using Table for PDF Compatibility) -->
+        <table style="margin-top: 0; border: none;">
+            <tr>
+                <td style="border: none; padding: 0; width: 50%;">
+                    <!-- Your Logo URL -->
+                    <img src="https://evahfragrance.com/evah_backend/public/storage/logo/evah_logo.png" height="50" alt="Evah Logo">
+                </td>
+                <td style="border: none; padding: 0; text-align: right; width: 50%;">
+                    <div class="invoice-title">INVOICE</div>
+                    <div class="sub">
+                        Order: {{ $order->order_number }} <br>
+                        Date: {{ $order->created_at->format('d M Y') }}
+                    </div>
+                </td>
+            </tr>
+        </table>
 
         <!-- CUSTOMER -->
         <div class="section">
-            <div class="title">Customer</div>
+            <div class="title">Customer Details</div>
             <div class="box">
-                {{ $order->name }} <br>
+                <strong>{{ $order->name }}</strong> <br>
                 {{ $order->email }} <br>
                 {{ $order->phone }}
             </div>
@@ -153,79 +142,93 @@
         <table>
             <thead>
                 <tr>
-                    <th>#</th>
-                    <th>Item</th>
-                    <th>Rate</th>
-                    <th>Qty</th>
-                    <th>Total</th>
+                    <th width="5%">#</th>
+                    <th width="45%">Item</th>
+                    <th width="15%">Rate</th>
+                    <th width="10%">Qty</th>
+                    <th width="25%" style="text-align: right;">Total</th>
                 </tr>
             </thead>
 
             <tbody>
-                @php $subtotal = 0; @endphp
-
                 @foreach ($order->items as $i => $item)
                     @php
                         $total = $item->price * $item->quantity;
-                        $subtotal += $total;
                     @endphp
 
                     <tr>
                         <td>{{ $i + 1 }}</td>
-                        <td>{{ $item->product->name }}</td>
-                        <td>₹{{ $item->price }}</td>
+                        <td>
+                            {{ $item->product->name ?? 'Product' }}
+                            @if($item->variant)
+                                <br><small style="color: #8b6a72;">({{ $item->variant->name }})</small>
+                            @endif
+                        </td>
+                        <td>₹{{ number_format($item->price, 2) }}</td>
                         <td>{{ $item->quantity }}</td>
-                        <td>₹{{ $total }}</td>
+                        <td align="right">₹{{ number_format($total, 2) }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
-        <!-- TOTALS -->
-        @php
-            $gst = $subtotal * 0.18;
-            $grand = $subtotal + $gst;
-        @endphp
-
+        <!-- TOTALS (Using Database values for accuracy) -->
         <table class="totals">
             <tr>
+                <td width="70%"></td>
+                <td align="right" style="color: #6d4b53;">Subtotal:</td>
+                <td align="right" width="15%">₹{{ number_format($order->subtotal, 2) }}</td>
+            </tr>
+            
+            @if($order->discount > 0)
+            <tr>
                 <td></td>
-                <td align="right">Subtotal:</td>
-                <td align="right">₹{{ number_format($subtotal, 2) }}</td>
+                <td align="right" style="color: #22c55e;">Discount:</td>
+                <td align="right" style="color: #22c55e;">- ₹{{ number_format($order->discount, 2) }}</td>
+            </tr>
+            @endif
+
+            <tr>
+                <td></td>
+                <td align="right" style="color: #6d4b53;">Shipping:</td>
+                <td align="right">
+                    {{ $order->shipping == 0 ? 'Free' : '₹' . number_format($order->shipping, 2) }}
+                </td>
             </tr>
             <tr>
                 <td></td>
-                <td align="right">GST (18%):</td>
-                <td align="right">₹{{ number_format($gst, 2) }}</td>
+                <td align="right" style="color: #6d4b53;">GST (18%):</td>
+                <td align="right">₹{{ number_format($order->gst, 2) }}</td>
             </tr>
             <tr>
                 <td></td>
-                <td align="right" class="grand">Total:</td>
-                <td align="right" class="grand">₹{{ number_format($grand, 2) }}</td>
+                <td align="right" class="grand" style="padding-top: 15px;">Total:</td>
+                <td align="right" class="grand" style="padding-top: 15px;">₹{{ number_format($order->total, 2) }}</td>
             </tr>
         </table>
 
         <!-- QR CODE -->
         <div class="section">
             <div class="title">Scan for Order</div>
-            <img src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ $order->order_number }}">
+            <!-- URL encoded QR Code -->
+            <img class="qr-code" src="https://api.qrserver.com/v1/create-qr-code/?size=100x100&data={{ urlencode($order->order_number) }}" alt="Order QR">
         </div>
 
-        <!-- FOOTER -->
-        <div class="footer">
-            <div>
-                <b>Terms:</b><br>
-                No returns after delivery.
-            </div>
-
-            <div style="text-align:right;">
-                <b>Authorized Sign</b><br>
-                Evah Fragrance
-            </div>
-        </div>
+        <!-- FOOTER (Using Table for PDF Compatibility) -->
+        <table class="footer" style="margin-top: 40px; border: none;">
+            <tr>
+                <td style="border: none; padding: 0; width: 50%; text-align: left;">
+                    <b>Terms:</b><br>
+                    No returns after delivery.
+                </td>
+                <td style="border: none; padding: 0; width: 50%; text-align: right;">
+                    <b>Authorized Sign</b><br>
+                    Evah Fragrance
+                </td>
+            </tr>
+        </table>
 
     </div>
 
 </body>
-
 </html>
